@@ -1,0 +1,81 @@
+app:
+  name: "ai-data-ingestion"
+  version: "1.0.0"
+  environment: "production"
+
+minio:
+  endpoint: "${MINIO_ENDPOINT:localhost:9000}"
+  access_key: "${MINIO_ACCESS_KEY:minioadmin}"
+  secret_key: "${MINIO_SECRET_KEY:minioadmin}"
+  secure: ${MINIO_SECURE:false}
+  bucket: "${STORAGE_BUCKET:data-ingestion}"
+  source_prefix: "source/"
+  processed_prefix: "processed/"
+
+chromadb:
+  local:
+    persist_directory: "./data/chromadb"
+  remote:
+    host: "${CHROMADB_HOST:localhost}"
+    port: ${CHROMADB_PORT:8000}
+    ssl: ${CHROMADB_SSL:false}
+  collection_name: "${CHROMADB_COLLECTION:documents}"
+  batch_size: 100
+
+embedding:
+  default_model: "ollama"
+  models:
+    ollama:
+      host: "${OLLAMA_HOST:http://localhost:11434}"
+      model: "${OLLAMA_MODEL:nomic-embed-text}"
+      dimensions: 768
+    openai:
+      api_key: "${OPENAI_API_KEY:}"
+      model: "text-embedding-3-small"
+      dimensions: 1536
+    huggingface:
+      model: "sentence-transformers/all-MiniLM-L6-v2"
+      device: "cpu"
+      dimensions: 384
+
+processing:
+  allowed_extensions: [".pdf", ".txt", ".md", ".docx"]
+  max_file_size_mb: ${MAX_FILE_MB:50}
+  cleaning:
+    remove_special_chars: true
+    normalize_whitespace: true
+    remove_empty_lines: true
+    min_line_length: 10
+  deduplication:
+    enabled: true
+    method: "hash"
+    similarity_threshold: 0.95
+
+chunking:
+  strategy: "${SPLITTER_STRATEGY:semantic}"
+  chunk_size: ${CHUNK_SIZE:1000}
+  chunk_overlap: ${CHUNK_OVERLAP:200}
+  semantic:
+    sentence_transformer_model: "sentence-transformers/all-MiniLM-L6-v2"
+    similarity_threshold: 0.5
+  simple:
+    separators: ["\n\n", "\n", ". ", " "]
+
+deployment:
+  mode: "${DEPLOYMENT_MODE:colocated}"
+  schedule:
+    enabled: true
+    cron: "0 1 * * *"
+    timezone: "UTC"
+
+logging:
+  level: "${LOG_LEVEL:INFO}"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/ingestion.log"
+  max_bytes: 10485760
+  backup_count: 5
+
+monitoring:
+  metrics_enabled: true
+  report_dir: "${REPORT_DIR:./reports}"
+  write_json_report: ${WRITE_REPORT_JSON:true}
